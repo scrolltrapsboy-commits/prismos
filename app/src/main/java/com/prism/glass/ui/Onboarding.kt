@@ -202,7 +202,7 @@ fun PairingScreen(e: Engine, nv: Nv) {
                 StatusPill(
                     when (bleStatus) {
                         com.prism.glass.link.WatchBle.Status.GATT_READY -> "GATT"
-                        com.prism.glass.link.WatchBle.Status.CONNECTING, com.prism.glass.link.WatchBle.Status.DISCOVERING -> "LINKING"
+                        com.prism.glass.link.WatchBle.Status.CONNECTING, com.prism.glass.link.WatchBle.Status.DISCOVERING, com.prism.glass.link.WatchBle.Status.AUTHENTICATING -> "LINKING"
                         com.prism.glass.link.WatchBle.Status.SCANNING -> "SCANNING"
                         else -> "BLE"
                     },
@@ -217,7 +217,8 @@ fun PairingScreen(e: Engine, nv: Nv) {
                     modifier = Modifier.weight(1f),
                     enabled = bleStatus != com.prism.glass.link.WatchBle.Status.SCANNING &&
                         bleStatus != com.prism.glass.link.WatchBle.Status.CONNECTING &&
-                        bleStatus != com.prism.glass.link.WatchBle.Status.DISCOVERING
+                        bleStatus != com.prism.glass.link.WatchBle.Status.DISCOVERING &&
+                        bleStatus != com.prism.glass.link.WatchBle.Status.AUTHENTICATING
                 )
                 PillBtn("Disconnect", { com.prism.glass.link.WatchBle.close() }, B.Ghost)
             }
@@ -238,7 +239,7 @@ fun PairingScreen(e: Engine, nv: Nv) {
                         }
                         Tx("${d.rssi} dBm", T.Mono, P.LightPrimary)
                     }
-                    Tx("Tap to connect over Bluetooth LE", T.BodySm, P.OnSurfaceVariant)
+                    Tx(if (bleStatus == com.prism.glass.link.WatchBle.Status.GATT_READY) "Connected and handshake acknowledged" else "Tap to connect over Bluetooth LE", T.BodySm, P.OnSurfaceVariant)
                 }
             }
         }
@@ -250,7 +251,7 @@ fun PairingScreen(e: Engine, nv: Nv) {
         }
         GlassCard {
             Tx("Important protocol status", T.Title)
-            Tx("A successful GATT connection confirms Bluetooth transport only. WA37V1 authentication and watch data commands must use verified protocol frames; this build does not send guessed commands or claim health / watch-face sync is working yet.", T.BodySm, P.White.copy(alpha = 0.9f))
+            Tx("PRISM CONNECT enables the watch notification channel, synchronises the phone time, and waits for the WA37V1 phone-registration acknowledgement. Battery and firmware details appear when the watch replies.", T.BodySm, P.White.copy(alpha = 0.9f))
         }
         SectionTitle("PRISM OS simulator (optional)")
         Tx("This is a separate Wi-Fi connection to the PC simulator. It does not pair with the physical watch.", T.BodySm, P.White.copy(alpha = 0.8f))
