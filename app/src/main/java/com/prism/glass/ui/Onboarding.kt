@@ -58,7 +58,7 @@ fun faceAsset(file: String): androidx.compose.ui.graphics.ImageBitmap? {
     val ctx = LocalContext.current
     return remember(file) {
         try {
-            android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file))?.let { androidx.compose.ui.graphics.asImageBitmap(it) }
+            android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file))?.asImageBitmap()
         } catch (_: Exception) {
             null
         }
@@ -187,9 +187,9 @@ fun PairingScreen(e: Engine, nv: Nv) {
             Tx("Link port 8765 • PRISM OS simulator", T.Mono, P.Accent)
         }
         WhiteCard {
-            Tx("PC address", T.Title, P.Navy); TextBox(host, "e.g. 192.168.1.20") { host = it.trim() }
+            Tx("PC address", T.Title, P.Navy); TextBox(host, "e.g. 192.168.1.20", onChange = { host = it.trim() })
             Tx("Port", T.Title, P.Navy); TextBox(port, "8765", { port = it.filter(Char::isDigit).take(5) }, number = true)
-            Tx("Pairing code", T.Title, P.Navy); TextBox(code, "6 characters") { code = it.trim() }
+            Tx("Pairing code", T.Title, P.Navy); TextBox(code, "6 characters", onChange = { code = it.trim() })
             PillBtn(
                 if (st == LinkState.CONNECTING) "Connecting…" else "Pair",
                 { e.connect(host, port.toIntOrNull() ?: 8765, code) },
