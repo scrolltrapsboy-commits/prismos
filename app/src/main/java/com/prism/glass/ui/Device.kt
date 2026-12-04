@@ -23,7 +23,26 @@ fun DeviceDashboardScreen(e: Engine, nv: Nv) {
     val st by e.state.collectAsState(); val det by e.detail.collectAsState(); val sync by e.lastSync.collectAsState()
     val bat by e.osSettings.collectAsState(); val log by e.log.collectAsState()
     val on = st == LinkState.CONNECTED
+    val watchStatus by com.prism.glass.link.WatchBle.status.collectAsState()
+    val watchMessage by com.prism.glass.link.WatchBle.message.collectAsState()
+    val watchBattery by com.prism.glass.link.WatchBle.battery.collectAsState()
     Screen("PRISM OS", "Simulator • ${e.prefs.host.ifEmpty { "not paired" }}", { nv.back() }, trailing = { RoundBtn("tune", { nv.go("devsettings") }) }) {
+        GlassCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Tx("PHYSICAL BOAT WATCH", T.Mono, P.Accent)
+                StatusPill(if (watchStatus == com.prism.glass.link.WatchBle.Status.GATT_READY) "BLE connected" else "Not connected", watchStatus == com.prism.glass.link.WatchBle.Status.GATT_READY)
+            }
+            Tx(watchMessage, T.BodySm, P.White.copy(alpha = 0.9f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Tx("Battery", T.Label, P.White)
+                Tx(watchBattery?.let { "$it%" } ?: "--", T.Title, P.Accent)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillBtn("Find Watch", { com.prism.glass.link.WatchBle.findWatch() }, B.Accent, modifier = Modifier.weight(1f), enabled = watchStatus == com.prism.glass.link.WatchBle.Status.GATT_READY)
+                PillBtn("Test Vibration", { com.prism.glass.link.WatchBle.vibrate() }, B.Ghost, modifier = Modifier.weight(1f), enabled = watchStatus == com.prism.glass.link.WatchBle.Status.GATT_READY)
+            }
+            PillBtn("Pair Physical Watch", { nv.go("pairing") }, B.Ghost, modifier = Modifier.fillMaxWidth())
+        }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { StatusPill(if (on) "PRISM link up" else "Awaiting link", on); Tx("410×502", T.Mono, P.Accent) }
             WatchPreview(e, 420.dp, interactive = true)
