@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -185,11 +186,17 @@ fun PairingScreen(e: Engine, nv: Nv) {
             Tx("PC address", T.Title, P.Navy); TextBox(host, "e.g. 192.168.1.20") { host = it.trim() }
             Tx("Port", T.Title, P.Navy); TextBox(port, "8765", { port = it.filter(Char::isDigit).take(5) }, number = true)
             Tx("Pairing code", T.Title, P.Navy); TextBox(code, "6 characters") { code = it.trim() }
-            PillBtn(if (st == LinkState.CONNECTING) "Connecting…" else "Pair", { e.connect(host, port.toIntOrNull() ?: 8765, code) }, B.Navy, modifier = Modifier.fillMaxWidth(), enabled = host.isNotEmpty() && code.isNotEmpty() && st != LinkState.CONNECTING)
+            PillBtn(
+                if (st == LinkState.CONNECTING) "Connecting…" else "Pair",
+                { e.connect(host, port.toIntOrNull() ?: 8765, code) },
+                B.Navy,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = host.isNotEmpty() && code.isNotEmpty() && st != LinkState.CONNECTING
+            )
         }
         GlassCard {
             Tx("Reconnection Mode", T.Title); Tx("Auto-retry the PRISM link if it drops (up to 6 times).", T.BodySm, P.White.copy(alpha = 0.85f))
-            PillBtn("Reconnect", { e.reconnectSaved() }, B.Accent, enabled = e.prefs.host.isNotEmpty())
+            PillBtn("Reconnect", { e.reconnectSaved() }, B.Accent, modifier = Modifier, enabled = e.prefs.host.isNotEmpty())
         }
         if (st == LinkState.CONNECTED) PillBtn("Open Home Dashboard", { nv.tab(0) }, B.Accent, modifier = Modifier.fillMaxWidth(), trailingIcon = "arrow_forward")
     }
