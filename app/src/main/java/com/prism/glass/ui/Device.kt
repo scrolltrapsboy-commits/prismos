@@ -112,7 +112,10 @@ fun ProfileScreen(e: Engine, nv: Nv) {
     Screen("Profile & App", "Preferences, Units & Privacy", { nv.back() }) {
         WhiteCard {
             Tx("Your name", T.Title, P.Navy)
-            TextBox(name, "Name") { name = it.take(24); e.prefs.userName = name.ifEmpty { "PRISM user" } }
+            TextBox(name, "Name", onChange = {
+                name = it.take(24)
+                e.prefs.userName = name.ifEmpty { "PRISM user" }
+            })
         }
         WhiteCard {
             Tx("Units & Appearance", T.Title, P.Navy)
