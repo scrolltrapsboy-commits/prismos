@@ -263,6 +263,11 @@ class Engine(private val app: Context) {
 
     fun follow(m: Match?) { prefs.followMatch = m?.id ?: ""; lastSportsKey = "" }
 
+    fun setStepGoal(goal: Int) {
+        prefs.stepGoal = goal.coerceIn(1000, 50000)
+        scope.launch { pushSteps(steps.value) }
+    }
+
     private suspend fun pushSteps(n: Int) {
         send(Msg.steps(n, prefs.stepGoal, Math.round(n * 0.0007 * 10) / 10.0, Math.round(n * 0.04).toInt()))
     }
