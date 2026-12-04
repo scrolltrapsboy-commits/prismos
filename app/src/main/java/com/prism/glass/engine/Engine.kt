@@ -270,7 +270,7 @@ class Engine(private val app: Context) {
 
     fun setStepGoal(goal: Int) {
         prefs.stepGoal = goal.coerceIn(1000, 50000)
-        scope.launch { pushSteps(steps.value) }
+        scope.launch { pushSteps(steps.value ?: 0) }
     }
 
     private suspend fun pushSteps(n: Int) {
