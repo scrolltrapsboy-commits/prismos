@@ -26,6 +26,7 @@ class WatchService : Service() {
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(1, n)
+        com.prism.glass.link.WatchBle.startKeepAlive(applicationContext)
         val e = PrismApp.engine
         if (e != null && e.state.value.name == "IDLE") e.reconnectSaved()
         return START_STICKY
