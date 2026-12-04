@@ -23,7 +23,8 @@ class WatchService : Service() {
         val n: Notification = NotificationCompat.Builder(this, "link")
             .setSmallIcon(R.mipmap.ic_launcher).setContentTitle("PRISM Glass").setContentText("Keeping your watch connected")
             .setOngoing(true).build()
-        if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        else if (Build.VERSION.SDK_INT >= 29) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         else startForeground(1, n)
         val e = PrismApp.engine
         if (e != null && e.state.value.name == "IDLE") e.reconnectSaved()
