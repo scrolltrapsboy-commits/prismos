@@ -166,42 +166,109 @@ fun PermissionsScreen(e: Engine, nv: Nv) {
     }
 }
 
-// ---------------------------------------------------------------- Pairing / discovery
+// ---------------------------------------------------------------- BLE watch + optional simulator pairing
 @Composable
 fun PairingScreen(e: Engine, nv: Nv) {
-    val st by e.state.collectAsState(); val det by e.detail.collectAsState()
+    val ctx = LocalContext.current
+    val st by e.state.collectAsState()
+    val det by e.detail.collectAsState()
+    val bleStatus by com.prism.glass.link.WatchBle.status.collectAsState()
+    val bleMessage by com.prism.glass.link.WatchBle.message.collectAsState()
+    val devices by com.prism.glass.link.WatchBle.devices.collectAsState()
+    val services by com.prism.glass.link.WatchBle.services.collectAsState()
     var host by remember { mutableStateOf(e.prefs.host) }
     var port by remember { mutableStateOf(e.prefs.port.toString()) }
     var code by remember { mutableStateOf(e.prefs.code) }
-    Screen("Device Discovery", "PRISM link", { nv.back() }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("Scan", st == LinkState.IDLE, {}); Chip("Pairing", st == LinkState.CONNECTING, {})
-            Chip("Success", st == LinkState.CONNECTED, {}); Chip("Failure", st == LinkState.FAILED, {})
+
+    fun scanForWatch() {
+        val needed = if (Build.VERSION.SDK_INT >= 31) {
+            listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
-        GlassCard(pad = 24.dp) {
+        val missing = needed.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) Host.requestPerms(missing.toTypedArray())
+        else com.prism.glass.link.WatchBle.startScan(ctx)
+    }
+
+    Screen("Device Discovery", "Bluetooth watch • PRISM OS simulator", { nv.back() }) {
+        GlassCard(pad = 20.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconCircle("wifi", 48.dp, P.Accent, P.OnAccent)
-                Column { Tx("Connect to PRISM OS", T.Headline); Tx(det, T.Body, P.White.copy(alpha = 0.9f)) }
+                IconCircle("bluetooth_searching", 48.dp, P.Accent, P.OnAccent)
+                Column(Modifier.weight(1f)) {
+                    Tx("Find your boAt watch", T.Headline)
+                    Tx("Ultima Prism • WA37V1", T.BodySm, P.White.copy(alpha = 0.85f))
+                }
+                StatusPill(
+                    when (bleStatus) {
+                        com.prism.glass.link.WatchBle.Status.GATT_READY -> "GATT"
+                        com.prism.glass.link.WatchBle.Status.CONNECTING, com.prism.glass.link.WatchBle.Status.DISCOVERING -> "LINKING"
+                        com.prism.glass.link.WatchBle.Status.SCANNING -> "SCANNING"
+                        else -> "BLE"
+                    },
+                    bleStatus == com.prism.glass.link.WatchBle.Status.GATT_READY
+                )
             }
-            Tx("On your PC run:  python -m prism.applink   It prints the PC address and a pairing code. Phone and PC must share the same Wi-Fi.", T.BodySm, P.White.copy(alpha = 0.85f))
-            Tx("Link port 8765 • PRISM OS simulator", T.Mono, P.Accent)
+            Tx(bleMessage, T.BodySm, P.White.copy(alpha = 0.9f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillBtn(
+                    if (bleStatus == com.prism.glass.link.WatchBle.Status.SCANNING) "Scanning…" else "Scan Bluetooth",
+                    { scanForWatch() }, B.Accent, icon = "bluetooth_searching",
+                    modifier = Modifier.weight(1f),
+                    enabled = bleStatus != com.prism.glass.link.WatchBle.Status.SCANNING &&
+                        bleStatus != com.prism.glass.link.WatchBle.Status.CONNECTING &&
+                        bleStatus != com.prism.glass.link.WatchBle.Status.DISCOVERING
+                )
+                PillBtn("Disconnect", { com.prism.glass.link.WatchBle.close() }, B.Ghost)
+            }
+            Tx("Keep the watch awake and nearby. Disconnect it from the boAt app on other phones before testing.", T.BodySm, P.White.copy(alpha = 0.75f))
         }
-        WhiteCard {
-            Tx("PC address", T.Title, P.Navy); TextBox(host, "e.g. 192.168.1.20", onChange = { host = it.trim() })
-            Tx("Port", T.Title, P.Navy); TextBox(port, "8765", { port = it.filter(Char::isDigit).take(5) }, number = true)
-            Tx("Pairing code", T.Title, P.Navy); TextBox(code, "6 characters", onChange = { code = it.trim() })
-            PillBtn(
-                if (st == LinkState.CONNECTING) "Connecting…" else "Pair",
-                { e.connect(host, port.toIntOrNull() ?: 8765, code) },
-                B.Navy,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = host.isNotEmpty() && code.isNotEmpty() && st != LinkState.CONNECTING
-            )
+        if (devices.isNotEmpty()) {
+            SectionTitle("Nearby watch devices")
+            devices.forEach { d ->
+                WhiteCard(onClick = {
+                    if (Build.VERSION.SDK_INT >= 31 && ctx.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                        Host.requestPerms(arrayOf(Manifest.permission.BLUETOOTH_CONNECT))
+                    } else com.prism.glass.link.WatchBle.connect(ctx, d)
+                }, pad = 14.dp) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Tx(d.name, T.Title, P.Navy)
+                            Tx(d.address, T.Mono, P.OnSurfaceVariant)
+                        }
+                        Tx("${d.rssi} dBm", T.Mono, P.LightPrimary)
+                    }
+                    Tx("Tap to connect over Bluetooth LE", T.BodySm, P.OnSurfaceVariant)
+                }
+            }
+        }
+        if (services.isNotEmpty()) {
+            WhiteCard {
+                Tx("Discovered GATT services", T.Title, P.Navy)
+                services.forEach { Tx(it, T.Mono, P.OnSurfaceVariant) }
+            }
         }
         GlassCard {
-            Tx("Reconnection Mode", T.Title); Tx("Auto-retry the PRISM link if it drops (up to 6 times).", T.BodySm, P.White.copy(alpha = 0.85f))
-            PillBtn("Reconnect", { e.reconnectSaved() }, B.Accent, modifier = Modifier, enabled = e.prefs.host.isNotEmpty())
+            Tx("Important protocol status", T.Title)
+            Tx("A successful GATT connection confirms Bluetooth transport only. WA37V1 authentication and watch data commands must use verified protocol frames; this build does not send guessed commands or claim health / watch-face sync is working yet.", T.BodySm, P.White.copy(alpha = 0.9f))
         }
-        if (st == LinkState.CONNECTED) PillBtn("Open Home Dashboard", { nv.tab(0) }, B.Accent, modifier = Modifier.fillMaxWidth(), trailingIcon = "arrow_forward")
+        SectionTitle("PRISM OS simulator (optional)")
+        Tx("This is a separate Wi-Fi connection to the PC simulator. It does not pair with the physical watch.", T.BodySm, P.White.copy(alpha = 0.8f))
+        WhiteCard {
+            Tx("PC address", T.Title, P.Navy)
+            TextBox(host, "e.g. 192.168.1.20", onChange = { host = it.trim() })
+            Tx("Port", T.Title, P.Navy)
+            TextBox(port, "8765", { port = it.filter(Char::isDigit).take(5) }, number = true)
+            Tx("Pairing code", T.Title, P.Navy)
+            TextBox(code, "6 characters", onChange = { code = it.trim() })
+            Tx(det, T.BodySm, P.OnSurfaceVariant)
+            PillBtn(
+                if (st == LinkState.CONNECTING) "Connecting…" else "Connect simulator",
+                { e.connect(host, port.toIntOrNull() ?: 8765, code) },
+                B.Navy, modifier = Modifier.fillMaxWidth(),
+                enabled = host.isNotEmpty() && code.isNotEmpty() && st != LinkState.CONNECTING
+            )
+            if (st == LinkState.CONNECTED) PillBtn("Open simulator dashboard", { nv.tab(0) }, B.Accent, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
