@@ -111,8 +111,6 @@ object WatchBle {
                 if(tx==null || rx==null){fail(g,"Nordic UART TX/RX channel not found on this watch.");return}
                 message.value="Nordic UART found. Enabling notifications…"
                 if(!g.requestMtu(185)) enableNotifications(g)
-                val b=g.getService(UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb"))?.getCharacteristic(batteryId)
-                if(b!=null && b.properties and BluetoothGattCharacteristic.PROPERTY_READ!=0) g.readCharacteristic(b)
             }
             override fun onMtuChanged(g:BluetoothGatt,mtu:Int,code:Int){if(gatt===g)enableNotifications(g)}
             override fun onDescriptorWrite(g:BluetoothGatt,d:BluetoothGattDescriptor,code:Int){
