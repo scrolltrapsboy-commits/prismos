@@ -58,9 +58,7 @@ fun faceAsset(file: String): androidx.compose.ui.graphics.ImageBitmap? {
     val ctx = LocalContext.current
     return remember(file) {
         try {
-            androidx.compose.ui.graphics.ImageBitmap.imageResourceCompat(
-                android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file))
-            )
+            android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file))?.asImageBitmapCompat()
         } catch (_: Exception) {
             null
         }
