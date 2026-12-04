@@ -267,5 +267,5 @@ object WatchBle {
     private fun clear(g:BluetoothGatt){try{g.close()}catch(_:Exception){};if(gatt===g){gatt=null;tx=null;rx=null;synchronized(writeQueue){writeQueue.clear();writeInFlight=false}}}
     @SuppressLint("MissingPermission")
     private fun closeGatt(){timer?.let{main.removeCallbacks(it)};timer=null;val old=gatt;gatt=null;tx=null;rx=null;synchronized(writeQueue){writeQueue.clear();writeInFlight=false};try{old?.disconnect();old?.close()}catch(_:Exception){}}
-    fun close(){closeGatt();target=null;if(status.value!=Status.ERROR){status.value=Status.DISCONNECTED;message.value="Disconnected."}}
+    fun close(){closeGatt();target=null;keepAliveContext?.getSharedPreferences("prism_watch",Context.MODE_PRIVATE)?.edit()?.remove("address")?.remove("name")?.apply();if(status.value!=Status.ERROR){status.value=Status.DISCONNECTED;message.value="Disconnected."}}
 }
