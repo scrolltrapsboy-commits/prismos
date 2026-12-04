@@ -134,8 +134,13 @@ class Engine(private val app: Context) {
                 r.optJSONObject("state")?.let { applyState(it) }
                 val png = r.optString("png", "")
                 if (png.isNotEmpty()) {
-                    val b = Base64.decode(png, Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(b, 0, b.size)?.let { frame.value = it }
+                    // PNG decoding can be expensive; keep it off the UI thread so
+                    // incoming simulator frames never stall Compose input/animations.
+                    val decoded = withContext(Dispatchers.Default) {
+                        val bytes = Base64.decode(png, Base64.DEFAULT)
+                        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    }
+                    decoded?.let { frame.value = it }
                 }
                 lastSync.value = System.currentTimeMillis()
             } else note("${m.optString("op")}: ${r.optString("error")}")
