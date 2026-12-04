@@ -40,6 +40,40 @@ object WatchBle {
     private var handshake = 0
     private val writeQueue = ArrayDeque<ByteArray>()
     private var writeInFlight = false
+    private var keepAliveContext: Context? = null
+    private var keepAliveTask: Runnable? = null
+
+    /** Keep the physical BLE link recoverable across app backgrounding and process restarts. */
+    @SuppressLint("MissingPermission")
+    fun startKeepAlive(context: Context) {
+        keepAliveContext = context.applicationContext
+        if (keepAliveTask != null) return
+        keepAliveTask = Runnable {
+            val c = keepAliveContext
+            if (c != null && status.value in listOf(Status.IDLE, Status.DISCONNECTED, Status.ERROR) && gatt == null) {
+                val prefs = c.getSharedPreferences("prism_watch", Context.MODE_PRIVATE)
+                val address = prefs.getString("address", null)
+                if (!address.isNullOrBlank()) {
+                    try {
+                        val adapter = (c.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+                        if (adapter != null && adapter.isEnabled) {
+                            val device = adapter.getRemoteDevice(address)
+                            target = Found(device, prefs.getString("name", "PRISM watch") ?: "PRISM watch", address, 0)
+                            retries = 0
+                            connectAttempt(c)
+                        }
+                    } catch (_: Exception) { }
+                }
+            }
+            keepAliveTask?.let { main.postDelayed(it, 15000L) }
+        }.also { main.postDelayed(it, 15000L) }
+    }
+
+    fun stopKeepAlive() {
+        keepAliveTask?.let { main.removeCallbacks(it) }
+        keepAliveTask = null
+        keepAliveContext = null
+    }
 
     @SuppressLint("MissingPermission")
     fun startScan(context: Context) {
@@ -79,6 +113,7 @@ object WatchBle {
     @SuppressLint("MissingPermission")
     fun connect(context:Context, found:Found) {
         stopScan(); closeGatt(); target=found;retries=0;handshake=0
+        context.applicationContext.getSharedPreferences("prism_watch", Context.MODE_PRIVATE).edit().putString("address", found.address).putString("name", found.name).apply()
         battery.value=null;firmware.value=null;services.value=emptyList()
         synchronized(writeQueue) { writeQueue.clear(); writeInFlight = false }
         connectAttempt(context.applicationContext)
