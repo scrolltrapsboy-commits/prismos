@@ -105,11 +105,11 @@ fun FaceDetailScreen(e: Engine, nv: Nv) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (p in faces.map { it.palette }.distinct()) Tx(cap(p), T.BodySm, if (p == f.palette) P.OnAccent else P.Navy, Modifier.clip(CircleShape).background(if (p == f.palette) P.Accent else P.Container).padding(horizontal = 12.dp, vertical = 6.dp)) }
         }
         GlassCard {
-            Tx("Transfer Status", T.Title); Tx(if (f.index == active) "Applied on PRISM OS" else if (on) "Ready" else "Awaiting PRISM link", T.Body, P.Accent)
+            Tx("Transfer Status", T.Title); Tx(if (f.index == active) "Selected in PRISM OS simulator" else if (on) "Ready to select in simulator" else "Awaiting PRISM OS simulator connection", T.Body, P.Accent)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillBtn("Customize", { nv.go("studio") }, B.Ghost, icon = "edit", modifier = Modifier.weight(1f))
-            PillBtn("Apply Face", { e.selectFace(f.index) }, B.Accent, icon = "watch", modifier = Modifier.weight(1f), enabled = on)
+            PillBtn("Apply to simulator", { e.selectFace(f.index) }, B.Accent, icon = "watch", modifier = Modifier.weight(1f), enabled = on)
         }
     }
 }
@@ -168,7 +168,7 @@ fun StudioScreen(e: Engine, nv: Nv) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillBtn("Save to slot", { match?.let { if (!slots.contains(it.index)) { slots = (slots + it.index).takeLast(3); e.prefs.saveSlots(slots) } } }, B.Ghost, icon = "bookmark", modifier = Modifier.weight(1f), enabled = match != null)
-            PillBtn("Apply to PRISM OS", { match?.let { e.selectFace(it.index) } }, B.Accent, trailingIcon = "arrow_forward", modifier = Modifier.weight(1f), enabled = match != null && st == LinkState.CONNECTED)
+            PillBtn("Apply to simulator", { match?.let { e.selectFace(it.index) } }, B.Accent, trailingIcon = "arrow_forward", modifier = Modifier.weight(1f), enabled = match != null && st == LinkState.CONNECTED)
         }
     }
 }
