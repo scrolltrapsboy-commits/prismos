@@ -56,10 +56,16 @@ fun TextBox(value: String, hint: String, onChange: (String) -> Unit, number: Boo
 @Composable
 fun faceAsset(file: String): androidx.compose.ui.graphics.ImageBitmap? {
     val ctx = LocalContext.current
-    return remember(file) { try { android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file)).asImageBitmapCompat() } catch (_: Exception) { null } }
+    return remember(file) {
+        try {
+            androidx.compose.ui.graphics.ImageBitmap.imageResourceCompat(
+                android.graphics.BitmapFactory.decodeStream(ctx.assets.open(file))
+            )
+        } catch (_: Exception) {
+            null
+        }
+    }
 }
-
-private fun android.graphics.Bitmap.asImageBitmapCompat() = androidx.compose.ui.graphics.asImageBitmap(this)
 
 // ---------------------------------------------------------------- Splash / Welcome
 @Composable
