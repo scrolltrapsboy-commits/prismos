@@ -98,9 +98,17 @@ fun WeatherScreen(e: Engine, nv: Nv) {
         WhiteCard {
             Tx("Preferred Location", T.Title, P.Navy)
             Tx(if (e.prefs.city.isEmpty()) "No city selected • °C / °F in Profile" else e.prefs.city, T.BodySm, P.OnSurfaceVariant)
-            TextBox(city, "Search a city") { city = it }
+            TextBox(city, "Search a city", onChange = { city = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillBtn("Find", { scope.launch { found = try { Weather.geocode(city) } catch (_: Exception) { emptyList() } }, B.Navy)
+                PillBtn(
+                    text = "Find",
+                    onClick = {
+                        scope.launch {
+                            found = try { Weather.geocode(city) } catch (_: Exception) { emptyList() }
+                        }
+                    },
+                    style = B.Navy
+                )
                 PillBtn("Refresh", { scope.launch { e.refreshWeather() } }, B.Ghost, icon = "sync")
             }
             found.forEach { p -> Tx("→ " + p.name, T.Body, P.Navy, Modifier.fillMaxWidth().clickable { e.setCity(p.name, p.lat, p.lon); found = emptyList(); city = p.name }.padding(vertical = 8.dp)) }
@@ -149,9 +157,22 @@ fun NavHomeScreen(e: Engine, nv: Nv) {
     Screen("Navigation", "Phone GPS → PRISM OS", { nv.back() }, trailing = { Tx("Watch View", T.Label, P.Accent, Modifier.clickable { nv.go("navpreview") }) }) {
         GlassCard {
             Tx("Search a destination", T.Title)
-            TextBox(q, "Search a place or address") { q = it }
+            TextBox(q, "Search a place or address", onChange = { q = it })
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillBtn(if (busy) "Searching…" else "Search", { busy = true; searched = true; scope.launch { results = try { Nav.search(q) } catch (_: Exception) { emptyList() }; busy = false } }, B.Accent, icon = "search", modifier = Modifier, enabled = q.isNotEmpty() && !busy)
+                PillBtn(
+                    text = if (busy) "Searching…" else "Search",
+                    onClick = {
+                        busy = true
+                        searched = true
+                        scope.launch {
+                            results = try { Nav.search(q) } catch (_: Exception) { emptyList() }
+                            busy = false
+                        }
+                    },
+                    style = B.Accent,
+                    icon = "search",
+                    enabled = q.isNotEmpty() && !busy
+                )
                 PillBtn("Pick on map", { nv.go("routemap") }, B.Ghost, icon = "map")
             }
             results.forEach { d ->
