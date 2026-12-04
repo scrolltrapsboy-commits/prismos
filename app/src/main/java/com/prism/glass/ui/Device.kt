@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.prism.glass.engine.Engine
 import com.prism.glass.link.LinkState
-import com.prism.glass.link.Msg
 
 @Composable
 fun DeviceDashboardScreen(e: Engine, nv: Nv) {
@@ -36,7 +35,7 @@ fun DeviceDashboardScreen(e: Engine, nv: Nv) {
         }
         SectionTitle("Device Controls")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WhiteCard(Modifier.weight(1f), onClick = { if (on) e.fire(Msg.toast("Find watch: here!")) }, pad = 12.dp, round = false) { IconCircle("phonelink_ring"); Tx("Find Watch", T.Label, P.Navy) }
+            WhiteCard(Modifier.weight(1f), onClick = { nv.go("pairing") }, pad = 12.dp, round = false) { IconCircle("bluetooth_searching"); Tx("Find Watch", T.Label, P.Navy) }
             WhiteCard(Modifier.weight(1f), onClick = { nv.go("quick") }, pad = 12.dp, round = false) { IconCircle("flashlight_on"); Tx("Quick Settings", T.Label, P.Navy) }
             WhiteCard(Modifier.weight(1f), onClick = { nv.tab(1) }, pad = 12.dp, round = false) { IconCircle("watch"); Tx("Watch Faces", T.Label, P.Navy) }
             WhiteCard(Modifier.weight(1f), onClick = { nv.go("audit") }, pad = 12.dp, round = false) { IconCircle("system_update"); Tx("OS Info", T.Label, P.Navy) }
