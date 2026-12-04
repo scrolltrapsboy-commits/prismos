@@ -232,7 +232,7 @@ fun ActiveNavScreen(e: Engine, nv: Nv) {
     val step = n?.route?.steps?.getOrNull((n?.stepIndex ?: 0) + 1)
     val status = when { n == null -> "Paused"; n!!.done -> "Arrived"; else -> "Active" }
     Screen("Active Navigation", "Turn-by-Turn Guidance", { nv.back() }, trailing = { Tx("Watch Preview", T.Label, P.Accent, Modifier.clickable { nv.go("navpreview") }) }) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (s in listOf("Active", "Reroute", "Paused", "Arrived")) Chip(s, s == status, {}) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for (s in listOf("Active", "Reroute", "Paused", "Arrived")) StatusPill(s, s == status) }
         GlassCard(pad = 24.dp) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconCircle(when (Nav.turnOf(step?.text.orEmpty())) { "left" -> "turn_left"; "right" -> "turn_right"; "uturn" -> "u_turn_left"; else -> "straight" }, 64.dp, P.Accent, P.OnAccent)
@@ -307,7 +307,7 @@ fun UtilitiesScreen(e: Engine, nv: Nv) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             WhiteCard(Modifier.weight(1f), onClick = { if (on) e.go("camera") }, pad = 12.dp) { IconCircle("photo_camera"); Tx("Camera Shutter", T.Title, P.Navy); Tx("Open OS screen", T.BodySm, P.OnSurfaceVariant) }
-            WhiteCard(Modifier.weight(1f), onClick = { if (on) e.fire(com.prism.glass.link.Msg.toast("Find watch: here!")) }, pad = 12.dp) { IconCircle("phonelink_ring"); Tx("Find Watch", T.Title, P.Navy); Tx("Show alert on OS", T.BodySm, P.OnSurfaceVariant) }
+            WhiteCard(Modifier.weight(1f), onClick = { nv.go("pairing") }, pad = 12.dp) { IconCircle("phonelink_ring"); Tx("Find Watch", T.Title, P.Navy); Tx("Show alert on OS", T.BodySm, P.OnSurfaceVariant) }
         }
         WhiteCard {
             Tx("Alarms & Reminders", T.Title, P.Navy)
