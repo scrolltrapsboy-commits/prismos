@@ -154,7 +154,14 @@ fun NavHomeScreen(e: Engine, nv: Nv) {
                 PillBtn(if (busy) "Searching…" else "Search", { busy = true; searched = true; scope.launch { results = try { Nav.search(q) } catch (_: Exception) { emptyList() }; busy = false } }, B.Accent, icon = "search", enabled = q.isNotEmpty() && !busy)
                 PillBtn("Pick on map", { nv.go("routemap") }, B.Ghost, icon = "map")
             }
-            results.forEach { d -> Tx("→ " + d.name.take(80), T.Body, P.White, Modifier.fillMaxWidth().clickable { e.pick(d); nv.go("routemap") }.padding(vertical = 8.dp)) }
+            results.forEach { d ->
+                Tx(
+                    "→ " + d.name.take(80),
+                    T.Body,
+                    P.White,
+                    Modifier.fillMaxWidth().clickable { e.pick(d); nv.go("routemap") }.padding(vertical = 8.dp)
+                )
+            }
             if (searched && !busy && results.isEmpty()) Tx("No places found.", T.BodySm, P.White.copy(alpha = 0.8f))
             err?.let { Tx(it, T.BodySm, P.ErrorContainer) }
         }
