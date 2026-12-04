@@ -62,8 +62,8 @@ fun HealthScreen(e: Engine, nv: Nv) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Tx("Personal Goals", T.Title, P.Navy); Tx("Edit →", T.Label, P.LightPrimary, Modifier.clickable { goalText = e.prefs.stepGoal.toString(); editGoal = true }.padding(8.dp)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx(num(e.prefs.stepGoal), T.Headline, P.Navy); Tx("Steps", T.BodySm, P.OnSurfaceVariant) }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("450", T.Headline, P.Navy); Tx("Active kcal", T.BodySm, P.OnSurfaceVariant) }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("8h 00m", T.Headline, P.Navy); Tx("Sleep", T.BodySm, P.OnSurfaceVariant) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("--", T.Headline, P.Navy); Tx("Active kcal • no real feed", T.BodySm, P.OnSurfaceVariant) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("--", T.Headline, P.Navy); Tx("Sleep • no real feed", T.BodySm, P.OnSurfaceVariant) }
             }
         }
     }
