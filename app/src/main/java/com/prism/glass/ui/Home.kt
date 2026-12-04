@@ -31,6 +31,9 @@ fun HomeScreen(e: Engine, nv: Nv) {
     val st by e.state.collectAsState(); val steps by e.steps.collectAsState(); val w by e.weather.collectAsState()
     val metrics by e.osMetrics.collectAsState(); val sync by e.lastSync.collectAsState(); val notif by e.osNotifCount.collectAsState()
     val settings by e.osSettings.collectAsState()
+    val physicalStatus by com.prism.glass.link.WatchBle.status.collectAsState()
+    val physicalMessage by com.prism.glass.link.WatchBle.message.collectAsState()
+    val physicalOn = physicalStatus == com.prism.glass.link.WatchBle.Status.GATT_READY
     val faces = rememberFaces()
     val scope = rememberCoroutineScope()
     val on = st == LinkState.CONNECTED
@@ -50,6 +53,20 @@ fun HomeScreen(e: Engine, nv: Nv) {
                 RoundBtn("notifications", { nv.go("notifications") }, 44.dp, dot = notif > 0)
             }
         }
+        // Physical BLE and the Wi-Fi OS simulator are separate connections.
+        GlassCard(pad = 14.dp) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Tx("PHYSICAL BOAT WATCH", T.Mono, P.Accent)
+                    Tx(if (physicalOn) "Ultima Prism connected" else "Ultima Prism not connected", T.Title)
+                    Tx(physicalMessage, T.BodySm, P.White.copy(alpha = 0.82f), maxLines = 2)
+                }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusPill(if (physicalOn) "BLE READY" else "OFFLINE", physicalOn)
+                    PillBtn(if (physicalOn) "Device" else "Connect", { if (physicalOn) nv.go("device") else nv.go("pairing") }, B.Accent)
+                }
+            }
+        }
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 StatusPill(if (on) "CONNECTED • PRISM LINK" else "NOT CONNECTED", on)
@@ -61,7 +78,7 @@ fun HomeScreen(e: Engine, nv: Nv) {
             Box { WatchPreview(e, 260.dp, interactive = false)
                 Row(Modifier.align(Alignment.BottomCenter).padding(12.dp).fillMaxWidth().clip(CircleShape).background(P.Navy.copy(alpha = 0.8f)).padding(horizontal = 16.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic("watch", 16.dp, P.Accent); Tx("Active: $faceName", T.BodySm) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { Ic("watch", 16.dp, P.Accent); Tx("Simulator: $faceName", T.BodySm) }
                     Tx(settings["brightness"]?.let { "$it%" } ?: "--", T.Mono, P.Accent)
                 }
             }
