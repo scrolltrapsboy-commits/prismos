@@ -38,6 +38,8 @@ object WatchBle {
     private var target: Found? = null
     private var retries = 0
     private var handshake = 0
+    private val writeQueue = ArrayDeque<ByteArray>()
+    private var writeInFlight = false
 
     @SuppressLint("MissingPermission")
     fun startScan(context: Context) {
@@ -78,6 +80,7 @@ object WatchBle {
     fun connect(context:Context, found:Found) {
         stopScan(); closeGatt(); target=found;retries=0;handshake=0
         battery.value=null;firmware.value=null;services.value=emptyList()
+        synchronized(writeQueue) { writeQueue.clear(); writeInFlight = false }
         connectAttempt(context.applicationContext)
     }
 
@@ -119,7 +122,10 @@ object WatchBle {
                 beginHandshake(g)
             }
             override fun onCharacteristicWrite(g:BluetoothGatt,c:BluetoothGattCharacteristic,code:Int){
-                if(gatt===g && c.uuid==txId && code!=BluetoothGatt.GATT_SUCCESS)fail(g,"Watch command write failed ($code).")
+                if(gatt!==g || c.uuid!=txId)return
+                if(code!=BluetoothGatt.GATT_SUCCESS){fail(g,"Watch command write failed ($code).");return}
+                synchronized(writeQueue) { writeInFlight = false }
+                pumpWrites(g)
             }
             override fun onCharacteristicRead(g:BluetoothGatt,c:BluetoothGattCharacteristic,value:ByteArray,code:Int){
                 if(gatt===g && code==BluetoothGatt.GATT_SUCCESS && c.uuid==batteryId && value.isNotEmpty())battery.value=value[0].toInt() and 255
@@ -169,10 +175,47 @@ object WatchBle {
 
     @SuppressLint("MissingPermission")
     private fun write(g:BluetoothGatt,data:ByteArray) {
-        val c=tx ?: return
-        val ok=if(Build.VERSION.SDK_INT>=33)g.writeCharacteristic(c,data,BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)==BluetoothGatt.GATT_SUCCESS
-        else { @Suppress("DEPRECATION") run{c.writeType=BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;c.value=data;g.writeCharacteristic(c)} }
-        if(!ok)fail(g,"Could not queue BLE command.")
+        if(gatt!==g)return
+        synchronized(writeQueue) { writeQueue.addLast(data.copyOf()) }
+        pumpWrites(g)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun pumpWrites(g:BluetoothGatt) {
+        if(gatt!==g || tx==null)return
+        val next = synchronized(writeQueue) {
+            if(writeInFlight || writeQueue.isEmpty()) null
+            else { writeInFlight = true; writeQueue.removeFirst() }
+        } ?: return
+        val c=tx!!
+        val ok=if(Build.VERSION.SDK_INT>=33)g.writeCharacteristic(c,next,BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT)==BluetoothGatt.GATT_SUCCESS
+        else { @Suppress("DEPRECATION") run{c.writeType=BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;c.value=next;g.writeCharacteristic(c)} }
+        if(!ok){synchronized(writeQueue){writeInFlight=false};fail(g,"Could not queue BLE command.")}
+    }
+
+    /** Safe, verified WA37V1 vibration command. */
+    fun vibrate() {
+        val g=gatt ?: return
+        if(status.value!=Status.GATT_READY)return
+        write(g,frame(0x04,0x81,byteArrayOf(0x01,0x01,0x50,0x28)))
+    }
+
+    /** This model's find-watch action is five vibration pulses, not opcode 02 A5. */
+    fun findWatch() {
+        if(status.value!=Status.GATT_READY)return
+        repeat(5){i->main.postDelayed({if(status.value==Status.GATT_READY)vibrate()},i*650L)}
+    }
+
+    /** Mirror a phone alert using the documented WA37V1 notification sequence. */
+    fun sendNotification(appType:Int,title:String,body:String) {
+        val g=gatt ?: return
+        if(status.value!=Status.GATT_READY || appType !in 1..23)return
+        val cleanTitle=title.replace("\\u0000"," ").take(64)
+        val cleanBody=body.replace("\\u0000"," ").take(64)
+        val payload=byteArrayOf(appType.toByte())+cleanTitle.toByteArray(Charsets.UTF_8)+byteArrayOf(0xFF.toByte())+cleanBody.toByteArray(Charsets.UTF_8)
+        if(payload.size+4>150)return
+        write(g,frame(0x02,0x82,byteArrayOf(0xFF.toByte(),0xFF.toByte(),0x7F,0x00)))
+        main.postDelayed({if(gatt===g && status.value==Status.GATT_READY)write(g,frame(0x02,0x83,payload))},250L)
     }
     private fun frame(cls:Int,cmd:Int,p:ByteArray=byteArrayOf()):ByteArray{val n=p.size+4;return byteArrayOf(cls.toByte(),cmd.toByte(),n.toByte(),(n shr 8).toByte())+p}
     private fun props(p:Int)=buildList{if(p and 2!=0)add("read");if(p and 8!=0)add("write");if(p and 4!=0)add("write-no-response");if(p and 16!=0)add("notify");if(p and 32!=0)add("indicate")}.joinToString("/")
@@ -186,8 +229,8 @@ object WatchBle {
     }
     private fun fail(g:BluetoothGatt,why:String){if(gatt!==g)return;status.value=Status.ERROR;message.value=why;closeGatt()}
     @SuppressLint("MissingPermission")
-    private fun clear(g:BluetoothGatt){try{g.close()}catch(_:Exception){};if(gatt===g){gatt=null;tx=null;rx=null}}
+    private fun clear(g:BluetoothGatt){try{g.close()}catch(_:Exception){};if(gatt===g){gatt=null;tx=null;rx=null;synchronized(writeQueue){writeQueue.clear();writeInFlight=false}}}
     @SuppressLint("MissingPermission")
-    private fun closeGatt(){timer?.let{main.removeCallbacks(it)};timer=null;val old=gatt;gatt=null;tx=null;rx=null;try{old?.disconnect();old?.close()}catch(_:Exception){}}
+    private fun closeGatt(){timer?.let{main.removeCallbacks(it)};timer=null;val old=gatt;gatt=null;tx=null;rx=null;synchronized(writeQueue){writeQueue.clear();writeInFlight=false};try{old?.disconnect();old?.close()}catch(_:Exception){}}
     fun close(){closeGatt();target=null;if(status.value!=Status.ERROR){status.value=Status.DISCONNECTED;message.value="Disconnected."}}
 }
