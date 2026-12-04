@@ -34,11 +34,15 @@ fun DeviceDashboardScreen(e: Engine, nv: Nv) {
             WhiteCard(Modifier.weight(1f), pad = 12.dp) { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Ic("sync", 18.dp, P.LightPrimary); Tx("Last Sync", T.BodySm, P.OnSurfaceVariant) }; Tx(ago(sync), T.Title, P.Navy) }
         }
         SectionTitle("Device Controls")
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WhiteCard(Modifier.weight(1f), onClick = { nv.go("pairing") }, pad = 12.dp, round = false) { IconCircle("bluetooth_searching"); Tx("Find Watch", T.Label, P.Navy) }
-            WhiteCard(Modifier.weight(1f), onClick = { nv.go("quick") }, pad = 12.dp, round = false) { IconCircle("flashlight_on"); Tx("Quick Settings", T.Label, P.Navy) }
-            WhiteCard(Modifier.weight(1f), onClick = { nv.tab(1) }, pad = 12.dp, round = false) { IconCircle("watch"); Tx("Watch Faces", T.Label, P.Navy) }
-            WhiteCard(Modifier.weight(1f), onClick = { nv.go("audit") }, pad = 12.dp, round = false) { IconCircle("system_update"); Tx("OS Info", T.Label, P.Navy) }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WhiteCard(Modifier.weight(1f), onClick = { nv.go("pairing") }, pad = 12.dp, round = false) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconCircle("bluetooth_searching"); Column { Tx("Find Watch", T.Label, P.Navy); Tx("Bluetooth", T.BodySm, P.OnSurfaceVariant) } } }
+                WhiteCard(Modifier.weight(1f), onClick = { nv.go("quick") }, pad = 12.dp, round = false) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconCircle("flashlight_on"); Column { Tx("Quick Settings", T.Label, P.Navy); Tx("Controls", T.BodySm, P.OnSurfaceVariant) } } }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WhiteCard(Modifier.weight(1f), onClick = { nv.tab(1) }, pad = 12.dp, round = false) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconCircle("watch"); Column { Tx("Watch Faces", T.Label, P.Navy); Tx("40 designs", T.BodySm, P.OnSurfaceVariant) } } }
+                WhiteCard(Modifier.weight(1f), onClick = { nv.go("audit") }, pad = 12.dp, round = false) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { IconCircle("system_update"); Column { Tx("OS Info", T.Label, P.Navy); Tx("Capabilities", T.BodySm, P.OnSurfaceVariant) } } }
+            }
         }
         GlassCard {
             Tx("Connection History", T.Title)
