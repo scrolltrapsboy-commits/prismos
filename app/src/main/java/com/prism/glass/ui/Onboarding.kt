@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -179,6 +180,18 @@ fun PairingScreen(e: Engine, nv: Nv) {
     var host by remember { mutableStateOf(e.prefs.host) }
     var port by remember { mutableStateOf(e.prefs.port.toString()) }
     var code by remember { mutableStateOf(e.prefs.code) }
+    var scanAfterPermission by remember { mutableStateOf(false) }
+    val permissionTick = Host.resumeTick.value
+
+    LaunchedEffect(permissionTick) {
+        if (scanAfterPermission) {
+            val needed = if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (needed.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+                scanAfterPermission = false
+                com.prism.glass.link.WatchBle.startScan(ctx)
+            } else scanAfterPermission = false
+        }
+    }
 
     fun scanForWatch() {
         val needed = if (Build.VERSION.SDK_INT >= 31) {
@@ -187,8 +200,10 @@ fun PairingScreen(e: Engine, nv: Nv) {
             listOf(Manifest.permission.ACCESS_FINE_LOCATION)
         }
         val missing = needed.filter { ctx.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isNotEmpty()) Host.requestPerms(missing.toTypedArray())
-        else com.prism.glass.link.WatchBle.startScan(ctx)
+        if (missing.isNotEmpty()) {
+            scanAfterPermission = true
+            Host.requestPerms(missing.toTypedArray())
+        } else com.prism.glass.link.WatchBle.startScan(ctx)
     }
 
     Screen("Device Discovery", "Bluetooth watch • PRISM OS simulator", { nv.back() }) {
