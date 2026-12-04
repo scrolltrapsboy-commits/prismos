@@ -32,7 +32,9 @@ jobs:
             echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools"
             exit 1
           fi
-          yes | "$SDKMANAGER" --licenses
+          # sdkmanager can close stdin after accepting the final licence;
+          # tolerate yes receiving SIGPIPE once all licences are accepted.
+          yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle
