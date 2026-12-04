@@ -60,11 +60,19 @@ object WatchBle {
                 val d = result.device ?: return
                 val n = result.scanRecord?.deviceName ?: d.name ?: "Unknown device"
                 val addr = d.address ?: return
-                // Show nearby BLE peripherals too: some watch firmware advertises a
-                // generic/rotating name instead of PRISM or boAt.
-                val item = Found(d, n, addr, result.rssi)
+                // Only show the target boAt Ultima Prism / PRISM watch.
+                // Prefer its advertised name; retain the previously observed device
+                // address as a fallback for firmware that omits its local name.
+                val identity = n.uppercase()
+                val addressMatches = addr.equals(knownAddress, ignoreCase = true) ||
+                    addr.endsWith("8E:23", ignoreCase = true)
+                val nameMatches = listOf("PRISM", "BOAT", "BO\u0041T", "ULTIMA", "WA37")
+                    .any { identity.contains(it) }
+                if (!nameMatches && !addressMatches) return
+                val displayName = if (n == "Unknown device" && addressMatches) "boAt Ultima Prism (WA37V1)" else n
+                val item = Found(d, displayName, addr, result.rssi)
                 devices.value = (devices.value.filterNot { it.address == addr } + item).sortedByDescending { it.rssi }
-                message.value = "Found ${devices.value.size} likely watch device(s)."
+                message.value = "Found ${devices.value.size} matching PRISM watch device(s)."
             }
             override fun onBatchScanResults(results: MutableList<ScanResult>) {
                 results.forEach { onScanResult(0, it) }
@@ -81,7 +89,7 @@ object WatchBle {
                 stopScan()
                 if (status.value == Status.SCANNING) {
                     status.value = Status.IDLE
-                    message.value = if (devices.value.isEmpty()) "No BLE devices found. Keep the watch awake, nearby and discoverable, then scan again." else "Scan complete. Select the watch from the nearby BLE devices."
+                    message.value = if (devices.value.isEmpty()) "No matching PRISM watch found. Keep the watch awake, disconnect it from the boAt app on other phones, then scan again. If it still does not appear, the watch may be advertising under a different or private name/address." else "Scan complete. Only matching PRISM watch devices are shown."
                 }
             }.also { handler.postDelayed(it, 15000L) }
         } catch (_: SecurityException) {
