@@ -1,6 +1,9 @@
 package com.prism.glass
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -26,7 +29,21 @@ import org.osmdroid.config.Configuration
 class MainActivity : ComponentActivity() {
     private val permsLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) {
         Host.resumeTick.value++
-        try { startForegroundService(Intent(this, WatchService::class.java)) } catch (_: Exception) {}
+        ensureWatchService()
+    }
+
+    private fun ensureWatchService() {
+        if (Build.VERSION.SDK_INT >= 31 &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) != PackageManager.PERMISSION_GRANTED) return
+        try {
+            val intent = Intent(this, WatchService::class.java)
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent) else startService(intent)
+        } catch (_: SecurityException) {
+            // Keep the UI available if Android denies foreground-service startup.
+        } catch (_: IllegalStateException) {
+            // Activity is no longer in a foreground state.
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,10 +58,15 @@ class MainActivity : ComponentActivity() {
         }
         val engine = PrismApp.engine!!
         if (engine.prefs.host.isNotEmpty() && engine.prefs.code.isNotEmpty()) engine.reconnectSaved()
+        ensureWatchService()
         setContent { Root(engine) }
     }
 
-    override fun onResume() { super.onResume(); Host.resumeTick.value++ }
+    override fun onResume() {
+        super.onResume()
+        Host.resumeTick.value++
+        ensureWatchService()
+    }
 
     @Composable
     fun Root(e: Engine) {
