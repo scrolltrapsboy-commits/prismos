@@ -100,7 +100,7 @@ fun WeatherScreen(e: Engine, nv: Nv) {
             Tx(if (e.prefs.city.isEmpty()) "No city selected • °C / °F in Profile" else e.prefs.city, T.BodySm, P.OnSurfaceVariant)
             TextBox(city, "Search a city") { city = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillBtn("Find", { scope.launch { found = try { Weather.geocode(city) } catch (_: Exception) { emptyList() } } }, B.Navy)
+                PillBtn("Find", { scope.launch { found = try { Weather.geocode(city) } catch (_: Exception) { emptyList() } }, B.Navy)
                 PillBtn("Refresh", { scope.launch { e.refreshWeather() } }, B.Ghost, icon = "sync")
             }
             found.forEach { p -> Tx("→ " + p.name, T.Body, P.Navy, Modifier.fillMaxWidth().clickable { e.setCity(p.name, p.lat, p.lon); found = emptyList(); city = p.name }.padding(vertical = 8.dp)) }
@@ -151,7 +151,7 @@ fun NavHomeScreen(e: Engine, nv: Nv) {
             Tx("Search a destination", T.Title)
             TextBox(q, "Search a place or address") { q = it }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PillBtn(if (busy) "Searching…" else "Search", { busy = true; searched = true; scope.launch { results = try { Nav.search(q) } catch (_: Exception) { emptyList() }; busy = false } }, B.Accent, icon = "search", enabled = q.isNotEmpty() && !busy)
+                PillBtn(if (busy) "Searching…" else "Search", { busy = true; searched = true; scope.launch { results = try { Nav.search(q) } catch (_: Exception) { emptyList() }; busy = false } }, B.Accent, icon = "search", modifier = Modifier, enabled = q.isNotEmpty() && !busy)
                 PillBtn("Pick on map", { nv.go("routemap") }, B.Ghost, icon = "map")
             }
             results.forEach { d ->
