@@ -14,7 +14,7 @@ class MainActivitySmokeTest {
 
     @Test
     fun onboardingHomeAndPhysicalWatchDiscoveryRemainUsable() {
-        compose.onNodeWithText("PRISM CONNECT").assertExists()
+        compose.onNodeWithText("Your Watch.").assertExists()
         compose.onNodeWithText("Skip").performClick()
         compose.activityRule.scenario.recreate()
 
