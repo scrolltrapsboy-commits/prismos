@@ -165,7 +165,7 @@ object WatchBle {
             handshake=3;timer?.let{main.removeCallbacks(it)};timer=null
             status.value=Status.GATT_READY
             message.value="Connected • WA37V1 handshake acknowledged."
-            write(g,frame(0x00,0x08));write(g,frame(0x00,0x02))
+            write(g,frame(0x00,0x08))
         }
     }
 
