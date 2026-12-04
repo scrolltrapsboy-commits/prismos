@@ -116,7 +116,7 @@ fun ProfileScreen(e: Engine, nv: Nv) {
         }
         WhiteCard {
             Tx("Units & Appearance", T.Title, P.Navy)
-            KV("Temperature", if (f) "°F (Fahrenheit)" else "°C (Celsius)", onClick = { f = !f; e.prefs.fahrenheit = f; e.pushWeatherAgain() })
+            KV("Temperature", if (f) "°F (Fahrenheit)" else "°C (Celsius)", divider = true, onClick = { f = !f; e.prefs.fahrenheit = f; e.pushWeatherAgain() })
             KV("App Theme", "Slate Glass (Default)")
             KV("Watch Theme (PRISM OS)", if (theme == 1) "Meadow" else "Pearl", onClick = { e.setSetting("theme", if (theme == 1) 0 else 1) }, divider = false)
         }
