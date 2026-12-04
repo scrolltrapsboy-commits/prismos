@@ -182,14 +182,14 @@ fun Screen(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = if (nav) 104.dp else 32.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (title.isNotEmpty() || onBack != null || trailing != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (onBack != null) RoundBtn("arrow_back", onBack)
-                    Column {
-                        Tx(title, T.Title)
-                        if (sub != null) Tx(sub, T.Mono, P.Accent)
+                    Column(Modifier.weight(1f)) {
+                        Tx(title, T.Title, maxLines = 1)
+                        if (sub != null) Tx(sub, T.Mono, P.Accent, maxLines = 1)
                     }
                 }
-                if (trailing != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { trailing() }
+                if (trailing != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { trailing() }
             }
             content()
         }
@@ -199,15 +199,27 @@ fun Screen(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
 @Composable
 fun BottomNav(selected: Int, pick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val items = listOf("home" to "Home", "watch" to "Faces", "favorite" to "Health", "explore" to "Explore", "settings" to "Settings")
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp)) {
-        Row(Modifier.fillMaxWidth().clip(CircleShape).background(P.White.copy(alpha = 0.95f)).padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(CircleShape).background(P.White.copy(alpha = 0.97f)).padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             items.forEachIndexed { i, (ic, label) ->
-                if (i == selected) {
-                    Row(Modifier.clip(CircleShape).background(P.Accent).clickable { pick(i) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Ic(ic, 20.dp, P.OnAccent); Tx(label, T.BodySm, P.OnAccent)
+                Box(
+                    Modifier.weight(1f).height(46.dp).clip(CircleShape)
+                        .background(if (i == selected) P.Accent else Color.Transparent)
+                        .clickable { pick(i) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (i == selected) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Ic(ic, 18.dp, P.OnAccent)
+                            Tx(label, T.LabelSm, P.OnAccent, maxLines = 1)
+                        }
+                    } else {
+                        Ic(ic, 20.dp, P.Navy)
                     }
-                } else {
-                    Box(Modifier.width(44.dp).height(40.dp).clip(CircleShape).clickable { pick(i) }, contentAlignment = Alignment.Center) { Ic(ic, 20.dp, P.Navy) }
                 }
             }
         }
