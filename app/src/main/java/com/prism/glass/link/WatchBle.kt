@@ -30,6 +30,8 @@ object WatchBle {
     private var callback: ScanCallback? = null
     private var gatt: BluetoothGatt? = null
     private val handler = Handler(Looper.getMainLooper())
+    private var scanTimeout: Runnable? = null
+    private var gattTimeout: Runnable? = null
     private val uartService = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
     private val knownAddress = "CB:56:00:25:8E:23"
 
@@ -58,12 +60,14 @@ object WatchBle {
                 val d = result.device ?: return
                 val n = result.scanRecord?.deviceName ?: d.name ?: "Unknown device"
                 val addr = d.address ?: return
-                val relevant = n.contains("PRISM", true) || n.contains("ULTIMA", true) ||
-                    n.contains("BOAT", true) || addr.equals(knownAddress, true)
-                if (!relevant) return
+                // Show nearby BLE peripherals too: some watch firmware advertises a
+                // generic/rotating name instead of PRISM or boAt.
                 val item = Found(d, n, addr, result.rssi)
                 devices.value = (devices.value.filterNot { it.address == addr } + item).sortedByDescending { it.rssi }
                 message.value = "Found ${devices.value.size} likely watch device(s)."
+            }
+            override fun onBatchScanResults(results: MutableList<ScanResult>) {
+                results.forEach { onScanResult(0, it) }
             }
             override fun onScanFailed(errorCode: Int) {
                 status.value = Status.ERROR
@@ -73,13 +77,13 @@ object WatchBle {
         callback = cb
         try {
             leScanner.startScan(cb)
-            handler.postDelayed({
+            scanTimeout = Runnable {
                 stopScan()
                 if (status.value == Status.SCANNING) {
                     status.value = Status.IDLE
-                    message.value = if (devices.value.isEmpty()) "No PRISM / boAt watch found. Keep the watch awake and nearby, then scan again." else "Scan complete. Select your watch to connect."
+                    message.value = if (devices.value.isEmpty()) "No BLE devices found. Keep the watch awake, nearby and discoverable, then scan again." else "Scan complete. Select the watch from the nearby BLE devices."
                 }
-            }, 12000L)
+            }.also { handler.postDelayed(it, 15000L) }
         } catch (_: SecurityException) {
             status.value = Status.ERROR
             message.value = "Bluetooth scan permission denied."
@@ -96,18 +100,21 @@ object WatchBle {
         if (s != null && c != null) try { s.stopScan(c) } catch (_: Exception) {}
         callback = null
         scanner = null
-        handler.removeCallbacksAndMessages(null)
+        scanTimeout?.let { handler.removeCallbacks(it) }
+        scanTimeout = null
     }
 
     @SuppressLint("MissingPermission")
     fun connect(context: Context, found: Found) {
         stopScan()
         close()
+        gattTimeout?.let { handler.removeCallbacks(it) }; gattTimeout = null
         status.value = Status.CONNECTING
         message.value = "Connecting to ${found.name}…"
         services.value = emptyList()
         val cb = object : BluetoothGattCallback() {
             override fun onConnectionStateChange(g: BluetoothGatt, statusCode: Int, newState: Int) {
+                if (gatt !== g) { g.close(); return }
                 if (statusCode != BluetoothGatt.GATT_SUCCESS) {
                     status.value = Status.ERROR
                     message.value = "GATT connection failed (status $statusCode). Keep the stock boAt app disconnected and retry."
@@ -116,6 +123,7 @@ object WatchBle {
                     return
                 }
                 if (newState == BluetoothProfile.STATE_CONNECTED) {
+                    gattTimeout?.let { handler.removeCallbacks(it) }; gattTimeout = null
                     status.value = Status.DISCOVERING
                     message.value = "Bluetooth connected. Discovering watch services…"
                     g.discoverServices()
@@ -128,6 +136,7 @@ object WatchBle {
             }
 
             override fun onServicesDiscovered(g: BluetoothGatt, statusCode: Int) {
+                if (gatt !== g) return
                 if (statusCode != BluetoothGatt.GATT_SUCCESS) {
                     status.value = Status.ERROR
                     message.value = "Connected, but service discovery failed (status $statusCode)."
@@ -152,13 +161,13 @@ object WatchBle {
             gatt = if (Build.VERSION.SDK_INT >= 23)
                 found.device.connectGatt(context.applicationContext, false, cb, BluetoothDevice.TRANSPORT_LE)
             else found.device.connectGatt(context.applicationContext, false, cb)
-            handler.postDelayed({
+            gattTimeout = Runnable {
                 if (status.value == Status.CONNECTING || status.value == Status.DISCOVERING) {
                     status.value = Status.ERROR
                     message.value = "Connection timed out. Close the boAt app on other phones, keep the watch awake and retry."
                     close()
                 }
-            }, 18000L)
+            }.also { handler.postDelayed(it, 20000L) }
         } catch (_: SecurityException) {
             status.value = Status.ERROR
             message.value = "Bluetooth connect permission denied."
@@ -178,6 +187,7 @@ object WatchBle {
 
     @SuppressLint("MissingPermission")
     fun close() {
+        gattTimeout?.let { handler.removeCallbacks(it) }; gattTimeout = null
         try { gatt?.disconnect() } catch (_: Exception) {}
         try { gatt?.close() } catch (_: Exception) {}
         gatt = null
