@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -178,9 +179,19 @@ fun SectionTitle(text: String, dark: Boolean = true) = Tx(text, T.Title, if (dar
 @Composable
 fun Screen(title: String, sub: String? = null, onBack: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null, nav: Boolean = false,
            content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(P.Bg).statusBarsPadding()) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 16.dp, bottom = if (nav) 104.dp else 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Box(Modifier.fillMaxSize().background(P.Bg)) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Keep the phone-first reference composition centered on tablets and wide screens.
+            Column(
+                Modifier.weight(1f).widthIn(max = 448.dp).fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 16.dp, bottom = if (nav) 104.dp else 32.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
             if (title.isNotEmpty() || onBack != null || trailing != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (onBack != null) RoundBtn("arrow_back", onBack)
@@ -192,6 +203,7 @@ fun Screen(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
                 if (trailing != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) { trailing() }
             }
             content()
+            }
         }
     }
 }
@@ -199,7 +211,7 @@ fun Screen(title: String, sub: String? = null, onBack: (() -> Unit)? = null, tra
 @Composable
 fun BottomNav(selected: Int, pick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val items = listOf("home" to "Home", "watch" to "Faces", "favorite" to "Health", "explore" to "Explore", "settings" to "Settings")
-    Box(modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Box(modifier.widthIn(max = 448.dp).fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(
             Modifier.fillMaxWidth().clip(CircleShape).background(P.White.copy(alpha = 0.97f)).padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
