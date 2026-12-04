@@ -1,10 +1,18 @@
 package com.prism.glass.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -28,6 +36,8 @@ private fun SampleCard(e: Engine) {
 fun HealthScreen(e: Engine, nv: Nv) {
     val st by e.state.collectAsState(); val steps by e.steps.collectAsState(); val metrics by e.osMetrics.collectAsState()
     val on = st == LinkState.CONNECTED
+    var editGoal by remember { mutableStateOf(false) }
+    var goalText by remember { mutableStateOf(e.prefs.stepGoal.toString()) }
     Screen("Health & Fitness", "PRISM OS telemetry", nav = true, trailing = { RoundBtn("wifi", { nv.go("device") }); RoundBtn("notifications", { nv.go("notifications") }) }) {
         GlassCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -49,13 +59,32 @@ fun HealthScreen(e: Engine, nv: Nv) {
         }
         SampleCard(e)
         WhiteCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Tx("Personal Goals", T.Title, P.Navy); Tx("Edit →", T.Label, P.LightPrimary, Modifier.let { it }) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Tx("Personal Goals", T.Title, P.Navy); Tx("Edit →", T.Label, P.LightPrimary, Modifier.clickable { goalText = e.prefs.stepGoal.toString(); editGoal = true }.padding(8.dp)) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx(num(e.prefs.stepGoal), T.Headline, P.Navy); Tx("Steps", T.BodySm, P.OnSurfaceVariant) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("450", T.Headline, P.Navy); Tx("Active kcal", T.BodySm, P.OnSurfaceVariant) }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) { Tx("8h 00m", T.Headline, P.Navy); Tx("Sleep", T.BodySm, P.OnSurfaceVariant) }
             }
         }
+    }
+    if (editGoal) {
+        AlertDialog(
+            onDismissRequest = { editGoal = false },
+            title = { Text("Daily step goal") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Choose a goal between 1,000 and 50,000 steps.")
+                    androidx.compose.material3.OutlinedTextField(value = goalText, onValueChange = { goalText = it.filter(Char::isDigit).take(5) }, singleLine = true, label = { Text("Steps") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(5000, 8000, 10000, 12000).forEach { value ->
+                            TextButton(onClick = { goalText = value.toString() }) { Text("${value / 1000}k") }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { goalText.toIntOrNull()?.takeIf { it in 1000..50000 }?.let { e.setStepGoal(it) }; editGoal = false }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { editGoal = false }) { Text("Cancel") } }
+        )
     }
 }
 
